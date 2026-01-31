@@ -1,0 +1,162 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>VCCion Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<body style="font-family:Arial;max-width:420px;margin:auto;padding:15px">
+
+<h2 style="text-align:center">VCCion SmartPlug</h2>
+
+<button onclick="logout()" style="float:right">Logout</button>
+<hr>
+
+<!-- VECO RATE -->
+<p>
+  <strong>VECO Rate:</strong>
+  ₱ <span id="vecoRate">--</span> 11.51 kWh
+</p>
+
+<hr>
+
+<!-- PLUG SUMMARY -->
+<p>
+  <strong>Connected Plugs:</strong>
+  <span id="plugCount">0</span>
+</p>
+
+<hr>
+
+<!-- AMBIENT LIGHT MODE -->
+<p>
+  <strong>Ambient Light Mode:</strong>
+  <button id="ambientBtn" onclick="toggleAmbient()">OFF</button>
+</p>
+
+<hr>
+
+<!-- PLUG CONTROL -->
+<h3>Appliance Control</h3>
+
+<p>
+  <strong>Relay:</strong><br>
+  <button id="onBtn" onclick="relayOn()">ON</button>
+  <button id="offBtn" onclick="relayOff()">OFF</button>
+</p>
+
+<p>
+  <strong>Relay State:</strong>
+  <span id="relayState">---</span>
+</p>
+
+<hr>
+
+<!-- SENSOR DATA -->
+<h3>Sensor Data</h3>
+
+<p>Occupancy: <strong><span id="occupancy">---</span></strong></p>
+<p>Light Level: <strong><span id="lightLevel">---</span></strong> lux</p>
+<p>Power: <strong><span id="power">---</span></strong> W</p>
+
+<hr>
+
+<!-- ENERGY COMPUTATION -->
+<h3>Energy & Cost</h3>
+
+<p>
+  Estimated Hourly Energy:
+  <strong><span id="energy">---</span></strong> kWh
+</p>
+
+<p>
+  Estimated Cost / Hour:
+  ₱ <strong><span id="cost">---</span></strong>
+</p>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signOut } 
+    from "https://www.gstatic.com/firebasejs/12.8.0/firebase-auth.js";
+  import { getDatabase, ref, set, onValue } 
+    from "https://www.gstatic.com/firebasejs/12.8.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAptj2aQpe-SGlGYNCBOLtBgXmhoB2s7_4",
+    authDomain: "vccion-smartplug.firebaseapp.com",
+    databaseURL: "https://vccion-smartplug-default-rtdb.firebaseio.com",
+    projectId: "vccion-smartplug",
+    storageBucket: "vccion-smartplug.firebasestorage.app",
+    messagingSenderId: "299511649619",
+    appId: "1:299511649619:web:b4a00e1cbd10ed8615bda6"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+
+  /* 🔐 SESSION PROTECTION */
+  onAuthStateChanged(auth, user => {
+    if (!user) window.location = "index.html";
+  });
+
+  /* 🔌 DATABASE REFERENCES */
+  const relayRef = ref(db, "relayState");
+  const occupancyRef = ref(db, "occupancy");
+  const lightRef = ref(db, "lightLevel");
+  const powerRef = ref(db, "power");
+  const ambientRef = ref(db, "ambientMode");
+  const rateRef = ref(db, "admin/vecoRate");
+  const plugRef = ref(db, "plugs");
+
+  /* 🔘 RELAY CONTROL */
+  window.relayOn = () => set(relayRef, true);
+  window.relayOff = () => set(relayRef, false);
+
+  /* 🌙 AMBIENT MODE */
+  window.toggleAmbient = () => {
+    set(ambientRef, ambientBtn.innerText === "OFF");
+  };
+
+  /* 🔓 LOGOUT */
+  window.logout = () => signOut(auth);
+
+  /* 📡 REALTIME LISTENERS */
+  onValue(relayRef, s => relayState.innerText = s.val());
+  onValue(occupancyRef, s => occupancy.innerText = s.val() ? "Detected" : "None");
+  onValue(lightRef, s => lightLevel.innerText = s.val());
+  onValue(powerRef, s => {
+    power.innerText = s.val();
+    calculateCost();
+  });
+
+  onValue(ambientRef, s => {
+    const enabled = s.val();
+    ambientBtn.innerText = enabled ? "ON" : "OFF";
+    onBtn.disabled = offBtn.disabled = enabled;
+  });
+
+  onValue(rateRef, s => {
+    vecoRate.innerText = s.val();
+    calculateCost();
+  });
+
+  onValue(plugRef, s => {
+    plugCount.innerText = s.exists() ? Object.keys(s.val()).length : 0;
+  });
+
+  /* ⚡ ENERGY CALCULATION */
+  function calculateCost() {
+    const watts = Number(power.innerText);
+    const rate = Number(vecoRate.innerText);
+    if (!watts || !rate) return;
+
+    const kwh = watts / 1000;
+    energy.innerText = kwh.toFixed(3);
+    cost.innerText = (kwh * rate).toFixed(2);
+  }
+</script>
+
+</body>
+</html>

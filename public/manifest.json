@@ -1,0 +1,9 @@
+{
+  "name": "Occupancy-Driven Smart Plug",
+  "short_name": "Smart Plug",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": []
+}

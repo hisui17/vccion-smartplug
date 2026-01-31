@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>VCCion SmartPlug</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="manifest.json">
+</head>
+
+<body style="
+  max-width:360px;
+  margin:auto;
+  font-family:Arial;
+  padding:20px;
+">
+
+    <h2 style="text-align:center;margin-bottom:30px;">
+        VCCion SmartPlug
+    </h2>
+
+    <!-- LOGIN BOX -->
+    <div id="loginBox">
+        <h3>Login</h3>
+
+        <input id="loginEmail" type="email" placeholder="Gmail address"
+               style="width:100%;padding:10px;margin-bottom:10px">
+
+        <input id="loginPassword" type="password" placeholder="Password"
+               style="width:100%;padding:10px;margin-bottom:15px">
+
+        <button type="button" onclick="login()" style="width:100%;padding:10px">
+            Login
+        </button>
+
+        <p style="text-align:center;margin-top:10px;">
+            <button type="button" onclick="showRegister()">Register</button>
+        </p>
+    </div>
+
+    <!-- REGISTER BOX -->
+    <div id="registerBox" style="display:none">
+        <h3>Create Account</h3>
+
+        <input id="regEmail" type="email" placeholder="@gmail.com only"
+               style="width:100%;padding:10px;margin-bottom:10px">
+
+        <input id="regPassword" type="password" placeholder="Password"
+               style="width:100%;padding:10px;margin-bottom:10px">
+
+        <input id="regConfirm" type="password" placeholder="Confirm Password"
+               style="width:100%;padding:10px;margin-bottom:15px">
+
+        <button type="button" onclick="register()" style="width:100%;padding:10px">
+            Register
+        </button>
+
+        <p style="text-align:center;margin-top:10px;">
+            <button type="button" onclick="showLogin()">Back to Login</button>
+        </p>
+    </div>
+
+    <p id="msg" style="color:red;text-align:center"></p>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+        import {
+            getAuth,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword
+        } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-auth.js";
+        import { getDatabase, ref, set }
+            from "https://www.gstatic.com/firebasejs/12.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAptj2aQpe-SGlGYNCBOLtBgXmhoB2s7_4",
+            authDomain: "vccion-smartplug.firebaseapp.com",
+            databaseURL: "https://vccion-smartplug-default-rtdb.firebaseio.com",
+            projectId: "vccion-smartplug",
+            storageBucket: "vccion-smartplug.firebasestorage.app",
+            messagingSenderId: "299511649619",
+            appId: "1:299511649619:web:b4a00e1cbd10ed8615bda6"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+
+        // UI TOGGLES
+        window.showRegister = () => {
+            msg.innerText = "";
+            loginBox.style.display = "none";
+            registerBox.style.display = "block";
+        };
+
+        window.showLogin = () => {
+            msg.innerText = "";
+            registerBox.style.display = "none";
+            loginBox.style.display = "block";
+        };
+
+        // LOGIN
+        window.login = () => {
+            msg.innerText = "";
+            signInWithEmailAndPassword(
+                auth,
+                loginEmail.value,
+                loginPassword.value
+            )
+                .then(() => {
+                    window.location = "dashboard.html";
+                })
+                .catch(err => {
+                    msg.innerText = err.message;
+                });
+        };
+
+        // REGISTER
+        window.register = () => {
+            msg.innerText = "";
+
+            if (!regEmail.value.endsWith("@gmail.com"))
+                return msg.innerText = "Only Gmail accounts are allowed";
+
+            if (regPassword.value !== regConfirm.value)
+                return msg.innerText = "Passwords do not match";
+
+            createUserWithEmailAndPassword(
+                auth,
+                regEmail.value,
+                regPassword.value
+            )
+                .then(user => {
+                    set(ref(db, "users/" + user.user.uid), {
+                        email: regEmail.value,
+                        created: Date.now()
+                    });
+                    window.location = "dashboard.html";
+                })
+                .catch(err => {
+                    msg.innerText = err.message;
+                });
+        };
+    </script>
+
+</body>
+</html>
